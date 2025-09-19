@@ -1,0 +1,136 @@
+Here are my tables
+
+"movies" table
+
+Full texts
+id
+movie_file
+movie_title
+wrong_answers
+tags
+
+"movie_images" table
+
+
+Full texts
+id
+movie_id
+movie_title_right
+tags_right
+image_file_movie
+
+// Edit music round (song) frontend
+  editSongBtn.addEventListener("click", async function () {
+    console.log("🖱️ Edit Song button clicked!");
+  
+    if (!currentSongId) {
+      console.error("❌ No Song ID found! Cannot update.");
+      alert("⚠️ Error: No song selected for updating.");
+      return;
+    }
+  
+    const artistName = document.getElementById("artistName").value.trim();
+    const songTitle = document.getElementById("songTitle").value.trim();
+    const featuring = document.getElementById("featuring").value.trim();
+    const musicTags = document.getElementById("musicTags").value.trim();
+    const wrongName = document.getElementById("wrongName").value.trim();
+    const wrongTitle = document.getElementById("wrongTitle").value.trim();
+    const wrongAnswerMusic = document.getElementById("wrongAnswerMusic").value.trim();
+  
+    if (!artistName || !songTitle) {
+      alert("Please enter both artist and song title.");
+      return;
+    }
+  
+    const songData = {
+      artistName: artistName,
+      songTitle: songTitle,
+      featuring: featuring,
+      musicTags: musicTags,
+      wrongName: wrongName,
+      wrongTitle: wrongTitle,
+      wrongAnswerMusic: wrongAnswerMusic
+    };
+  
+    console.log(`📤 PUT to: http://localhost:4001/update-song/${currentSongId}`);
+    console.log("📦 Song Data Before Sending:", JSON.stringify(songData, null, 2));
+  
+    showLoading();
+    try {
+      const response = await fetch(`http://localhost:4001/update-song/${currentSongId}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(songData)
+      });
+  
+      console.log("Response Status:", response.status);
+  
+      const result = await response.json();
+      console.log("✅ Server Response:", result);
+  
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+  
+      if (result.success) {
+        alert("✅ Song updated successfully!");
+        clearMusicForm();
+        currentSongId = null;
+        editSongBtn.textContent = "Edit Song";
+        setTimeout(() => {
+          location.reload();
+        }, 1000);
+      } else {
+        alert("❌ Error updating song: " + result.error);
+      }
+    } catch (error) {
+      console.error("🔥 Error updating song:", error);
+      alert("⚠️ Failed to update song: " + error.message);
+    } finally {
+      hideLoading();
+    }
+  });
+
+//backend
+// ✅ UPDATE: Update basic song fields by ID (editSong)
+app.put('/update-song/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { artistName, songTitle, featuring, musicTags, wrongName, wrongTitle, wrongAnswerMusic } = req.body;
+
+    const updateQuery = `
+      UPDATE music_questions
+      SET
+        artist_name = ?,
+        song_title = ?,
+        featuring = ?,
+        music_tags = ?,
+        wrong_name = ?,
+        wrong_title = ?,
+        wrong_answer_music = ?
+      WHERE id = ?
+    `;
+
+    const [result] = await db.query(updateQuery, [
+      artistName,
+      songTitle,
+      featuring,
+      musicTags,
+      wrongName,
+      wrongTitle,
+      wrongAnswerMusic,
+      id
+    ]);
+
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ success: false, message: "Song not found." });
+    }
+
+    res.json({ success: true, message: "Song updated successfully." });
+  } catch (error) {
+    console.error("❌ Error updating song:", error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});

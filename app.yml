@@ -1,0 +1,7 @@
+runtime: nodejs20
+
+env_variables:
+  DB_HOST: "/cloudsql/elated-garden-468718-f9:asia-southeast1:trivia-db"
+  DB_USER: root
+  DB_PASS: "Trivia_app2025"
+  DB_NAME: "trivia_app"
